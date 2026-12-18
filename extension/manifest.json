@@ -1,0 +1,135 @@
+{
+  "manifest_version": 3,
+  "name": "Language Learning for Stremio, YouTube and streaming sites",
+  "version": "0.6.0",
+  "description": "Learn languages on Stremio Web, YouTube, Netflix, Disney+, Prime Video, Max, course sites and any website: bilingual subtitles, hover translation, dictionary, AI tutor, flashcards and a bilingual reader.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Language Learning"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "tabCapture",
+    "offscreen",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://opensubtitles-v3.strem.io/*",
+    "https://*.strem.io/*",
+    "https://web.stremio.com/*",
+    "https://translate.googleapis.com/*",
+    "https://translate.google.com/*",
+    "https://en.wiktionary.org/*",
+    "https://api.dictionaryapi.dev/*",
+    "https://api.anthropic.com/*",
+    "https://api-free.deepl.com/*",
+    "https://api.deepl.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.stremio.com/*",
+        "https://app.strem.io/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "youtube-main.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "youtube.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.netflix.com/*",
+        "https://*.disneyplus.com/*",
+        "https://*.primevideo.com/*",
+        "https://*.max.com/*",
+        "https://*.hbomax.com/*",
+        "https://*.coursera.org/*",
+        "https://*.udemy.com/*",
+        "https://www.ted.com/*",
+        "https://vimeo.com/*",
+        "https://player.vimeo.com/*",
+        "https://*.edx.org/*",
+        "https://learn.deeplearning.ai/*",
+        "https://www.bilibili.com/*",
+        "https://www.zdf.de/*"
+      ],
+      "js": [
+        "sites-main.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://www.netflix.com/*",
+        "https://*.disneyplus.com/*",
+        "https://*.primevideo.com/*",
+        "https://*.max.com/*",
+        "https://*.hbomax.com/*",
+        "https://*.coursera.org/*",
+        "https://*.udemy.com/*",
+        "https://www.ted.com/*",
+        "https://vimeo.com/*",
+        "https://player.vimeo.com/*",
+        "https://*.edx.org/*",
+        "https://learn.deeplearning.ai/*",
+        "https://www.bilibili.com/*",
+        "https://www.zdf.de/*"
+      ],
+      "js": [
+        "sites.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "exclude_matches": [
+        "https://web.stremio.com/*",
+        "https://app.strem.io/*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "record-audio": {
+      "suggested_key": {
+        "default": "Alt+Shift+A"
+      },
+      "description": "Record the original audio of this video tab (for saved lines)"
+    }
+  }
+}

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" data-theme="system" data-accent="amber">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning Center</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    .stat { padding: 16px 18px; }
+    .stat b { display: block; font-size: 28px; letter-spacing: -.02em; }
+    .stat span { color: var(--muted); font-size: 13px; }
+    .stat.acc b { color: var(--acc); }
+    @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+
+    /* flashcard */
+    .flash { min-height: 360px; display: grid; place-items: center; text-align: center; padding: 36px 24px; }
+    .flash .front { font-size: 40px; font-weight: 750; letter-spacing: -.02em; display: inline-flex; align-items: center; gap: 10px; }
+    .flash .back .gram { font-size: 15px; margin-top: 4px; }
+    .settings h4 { margin: 18px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .sc-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line-2); font-size: 14px; }
+    .sc-row:last-child { border-bottom: 0; }
+    .sc-row .note { display: block; font-size: 12px; color: var(--warn, #e8a317); margin-top: 2px; }
+    .sc-key { font: 600 13px var(--mono, ui-monospace, monospace); min-width: 92px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-2); color: inherit; cursor: pointer; }
+    .sc-key:hover { border-color: var(--acc); }
+    .sc-key.custom { border-color: color-mix(in srgb, var(--acc) 60%, transparent); }
+    .sc-key.listening { border-color: var(--acc); color: var(--acc); }
+    .sc-key.clash { border-color: #e5484d; color: #e5484d; }
+    #settingsFrame { width: 100%; border: 0; min-height: 400px; display: block; background: transparent; color-scheme: normal; }
+    .flash .front.cloze { display: block; font-size: 26px; font-weight: 600; line-height: 1.4; letter-spacing: 0; }
+    .flash .front .blank { display: inline-block; min-width: 4ch; color: var(--acc); border-bottom: 3px solid var(--acc); line-height: 1; }
+    .flash .front mark { background: color-mix(in srgb, var(--acc) 25%, transparent); color: inherit; border-radius: 6px; padding: 0 4px; }
+    .flash .ctx { color: var(--muted); max-width: 560px; margin: 14px auto 0; font-size: 16px; }
+    .flash .said { margin-top: 10px; font-size: 15px; } .flash .said.ok { color: var(--good, #3fb950); } .flash .said.no { color: var(--warn, #f0883e); }
+    .flash .mic.rec { background: var(--acc); color: #000; }
+    .flash .ctx mark { background: var(--acc-soft); color: var(--text); padding: 0 3px; border-radius: 4px; }
+    .flash .back { font-size: 24px; margin-top: 22px; padding-top: 18px; border-top: 1px dashed var(--line); }
+    .grades { display: grid; grid-template-columns: repeat(4, minmax(90px, 1fr)); gap: 8px; margin-top: 26px; max-width: 520px; margin-inline: auto; }
+    .grades .btn { flex-direction: column; gap: 2px; padding: 10px; }
+    .grades small { color: var(--muted); font-size: 12px; font-weight: 400; }
+    .g-again { border-color: color-mix(in srgb, var(--bad) 40%, transparent) !important; }
+    .g-hard { border-color: color-mix(in srgb, var(--warn) 40%, transparent) !important; }
+    .g-easy { border-color: color-mix(in srgb, var(--good) 40%, transparent) !important; }
+    .progress { height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin: 20px auto 0; max-width: 520px; }
+    .progress div { height: 100%; background: var(--acc); width: 0; transition: width .2s; }
+
+    /* lists */
+    .list { padding: 6px; }
+    .item { display: grid; grid-template-columns: auto minmax(120px, 1fr) minmax(120px, 1fr) 2fr auto; gap: 12px; align-items: center;
+      padding: 10px 12px; border-radius: 12px; }
+    .item:hover { background: var(--surface-2); }
+    .item .w { font-weight: 650; display: inline-flex; gap: 6px; align-items: center; }
+    .item .ctx { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--acc); }
+    @media (max-width: 720px) { .item { grid-template-columns: auto 1fr auto; } .item .ctx, .item .due { display: none; } }
+    .sentence { padding: 14px 16px; border-radius: 12px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+    .sentence:hover { background: var(--surface-2); }
+    .sentence .t { font-size: 16px; font-weight: 600; }
+    .watch { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 12px; }
+    .watch:hover { background: var(--surface-2); }
+    .watch .thumb { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--acc-soft); font-size: 20px; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <span class="brand"><span class="mark">🎓</span>Learning Center</span>
+    <nav class="seg" id="tabs">
+      <button data-tab="review" class="active">Review</button>
+      <button data-tab="vocab">Vocabulary <span class="count" id="countVocab"></span></button>
+      <button data-tab="sentences">Sentences <span class="count" id="countSentences"></span></button>
+      <button data-tab="watch">Watch later <span class="count" id="countWatch"></span></button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+    <span class="grow"></span>
+    <span id="links" class="row"></span>
+  </header>
+
+  <main class="app-main">
+    <section class="stats">
+      <div class="card stat acc"><b id="statDue">0</b><span>due now</span></div>
+      <div class="card stat"><b id="statTotal">0</b><span>words saved</span></div>
+      <div class="card stat"><b id="statLearned">0</b><span>learned (21+ days)</span></div>
+      <div class="card stat"><b id="statToday">0</b><span>reviewed today</span></div>
+    </section>
+
+    <section id="tab-review">
+      <div class="toolbar" style="justify-content:center">
+        <div class="seg" id="reviewMode" title="How cards are shown">
+          <button data-v="classic">Words</button><button data-v="listening">🎧 Listening</button><button data-v="cloze">Fill the gap</button><button data-v="speak" title="See the meaning, say it out loud">🎤 Say it</button><button data-v="mixed">Mixed</button>
+        </div>
+        <div class="seg" title="Show the translation as a hint on fill-the-gap cards">
+          <button id="hintToggle" type="button">Hint</button>
+        </div>
+      </div>
+      <div class="card flash" id="flashEmpty">
+        <div class="empty"><div class="big">🎉</div><b>Nothing to review right now.</b><p>Save words while you watch, or come back later.</p></div>
+      </div>
+      <div class="card flash hidden" id="flashCard">
+        <div>
+          <div class="front" id="front"></div>
+          <div class="ctx" id="ctx"></div>
+          <div class="back hidden" id="back"></div>
+          <div class="grades" id="gradeArea"></div>
+          <div class="progress"><div id="progress"></div></div>
+          <p class="muted" style="font-size:13px;margin-top:10px" id="reviewHint"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-vocab" class="hidden">
+      <div class="toolbar">
+        <input type="search" id="search" placeholder="Search words or translations…" style="max-width:280px">
+        <form id="addForm" class="row" style="flex:1;flex-wrap:nowrap"><input type="text" id="addWord" placeholder="Add a word or phrase…"><button class="btn primary" type="submit" id="addBtn"></button></form>
+      </div>
+      <div class="toolbar">
+        <label class="row" style="font-size:14px;gap:6px"><input type="checkbox" id="selectAll" style="width:16px;height:16px"> Select all</label>
+        <button class="btn sm danger hidden" id="deleteSelected"></button>
+        <span class="grow"></span>
+        <button class="btn sm" id="importBtn"></button>
+        <input type="file" id="importFile" accept=".csv,.tsv,.txt" hidden>
+        <button class="btn sm" id="csv"></button>
+        <button class="btn sm" id="anki"></button>
+        <button class="btn sm" id="backupBtn" title="Everything in one file: words with their review history, sentences, watch later, settings and audio clips (API keys are left out)"></button>
+        <button class="btn sm" id="restoreBtn" title="Merge a backup file into this browser"></button>
+        <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      </div>
+      <div class="card list" id="rows"></div>
+    </section>
+
+    <section id="tab-sentences" class="hidden"><div class="card list" id="sentenceList"></div></section>
+    <section id="tab-watch" class="hidden"><div class="card list" id="watchList"></div></section>
+
+    <section id="tab-settings" class="hidden settings">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px">
+          <div>
+            <h3 style="margin:0 0 4px">Keyboard shortcuts</h3>
+            <p class="muted" style="margin:0;font-size:13px">Click a shortcut and press the new keys. <kbd>Esc</kbd> cancels, <kbd>Backspace</kbd> turns it off. Changes apply to open Stremio tabs right away.</p>
+          </div>
+          <button class="btn sm" id="scReset" type="button">Reset all</button>
+        </div>
+        <h4>In the Stremio player</h4>
+        <div class="sc-list" id="scPlayer"></div>
+        <h4>Flashcard review</h4>
+        <div class="sc-list" id="scReview"></div>
+        <h4>Record original audio</h4>
+        <div class="sc-row"><span>Start recording the Stremio tab</span><span class="row" style="gap:8px"><kbd>Alt+Shift+A</kbd><button class="btn ghost sm" id="scChrome" type="button">Change in Chrome</button></span></div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 4px">Settings</h3>
+        <p class="muted" style="margin:0 0 6px;font-size:13px">The same settings as the extension popup.</p>
+        <iframe id="settingsFrame" src="popup.html?embedded=1" title="Settings"></iframe>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="learn.js"></script>
+</body>
+</html>

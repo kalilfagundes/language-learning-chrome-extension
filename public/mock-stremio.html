@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Mock Stremio Web player</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; }
+    .player { position: absolute; inset: 0; }
+    video { width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <!-- Dev-only page that mimics Stremio Web's player route, to exercise the overlay without Stremio. -->
+  <div class="player"><video id="v" muted playsinline src="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4"></video></div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    // ?tone=1 plays a same-origin video with sound, to test original-audio clips.
+    if (params.get('tone')) { const v = document.getElementById('v'); v.muted = false; v.src = '/dev-tone.mp4'; }
+    const cfg = params.get('cfg');
+    // ?shell=v4 mimics app.strem.io (v4 shell); default mimics web.stremio.com (v5).
+    const v4 = params.get('shell') === 'v4';
+    const addons = [{ transportUrl: `${location.origin}/${cfg}/manifest.json`, manifest: { id: 'org.community.language-learning' }, flags: {} }];
+    localStorage.removeItem('profile');
+    localStorage.removeItem('addons');
+    if (v4) localStorage.setItem('addons', JSON.stringify(addons));
+    else localStorage.setItem('profile', JSON.stringify({ addons }));
+    if (!location.hash.startsWith('#/player/')) {
+      const enc = encodeURIComponent;
+      location.hash = v4
+        ? '#/player/movie/tt0111161/tt0111161/eyJ1cmwiOiJodHRwczovL2NkbiJ9'
+        : `#/player/abc/${enc('https://example/manifest.json')}/${enc('https://v3-cinemeta.strem.io/manifest.json')}/movie/tt0111161/tt0111161`;
+    }
+  </script>
+  <script src="/dev-overlay.js"></script>
+</body>
+</html>

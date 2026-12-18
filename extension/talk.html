@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-theme="system" data-accent="amber">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Talk</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { height: 100vh; display: flex; flex-direction: column; }
+    .layout { flex: 1; display: grid; grid-template-columns: 300px 1fr; min-height: 0; }
+    @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .side { display: none; } }
+    .side { border-right: 1px solid var(--line-2); padding: 18px; overflow: auto; display: grid; align-content: start; gap: 14px; }
+    .scenes { display: grid; gap: 6px; }
+    .scene { text-align: left; display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--line-2); background: var(--surface); cursor: pointer; font: 14px var(--font); color: var(--text); }
+    .scene:hover { background: var(--surface-2); }
+    .scene.active { border-color: var(--acc); background: var(--acc-soft); }
+    .scene .e { font-size: 20px; }
+    .scene small { display: block; color: var(--muted); font-size: 12px; }
+    .chat { display: flex; flex-direction: column; min-height: 0; }
+    .messages { flex: 1; overflow: auto; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+    .msg { max-width: min(640px, 80%); display: grid; gap: 6px; }
+    .msg.me { align-self: flex-end; justify-items: end; }
+    .bubble { padding: 11px 15px; border-radius: 18px; line-height: 1.5; font-size: 16px; }
+    .msg.ai .bubble { background: var(--surface); border: 1px solid var(--line-2); border-bottom-left-radius: 6px; box-shadow: var(--shadow); }
+    .msg.me .bubble { background: var(--acc); color: var(--acc-ink); border-bottom-right-radius: 6px; }
+    .meta { display: flex; gap: 6px; align-items: center; }
+    .translation { color: var(--muted); font-size: 14px; }
+    .correction { font-size: 13px; background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--text); border-radius: 12px; padding: 8px 12px; max-width: 520px; }
+    .correction b { color: var(--warn); }
+    .composer { display: flex; gap: 8px; padding: 14px 24px 20px; border-top: 1px solid var(--line-2); align-items: center; }
+    .mic { width: 48px; height: 48px; border-radius: 50%; justify-content: center; padding: 0; }
+    .mic.rec { background: var(--bad); color: #fff; border-color: transparent; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--bad) 25%, transparent); } }
+    .typing { color: var(--muted); font-size: 14px; padding-left: 4px; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <span class="brand"><span class="mark">🎓</span>AI Talk</span>
+    <span class="muted" id="subtitle">Speak with an AI partner in the language you're learning</span>
+    <span class="grow"></span>
+    <a class="btn ghost" href="learn.html">Learning Center</a>
+  </header>
+  <div class="layout">
+    <aside class="side">
+      <label class="field">Level
+        <select id="level"><option value="beginner">Beginner</option><option value="intermediate" selected>Intermediate</option><option value="advanced">Advanced</option></select>
+      </label>
+      <div>
+        <div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Scene</div>
+        <div class="scenes" id="scenes"></div>
+      </div>
+      <label class="field">Or describe your own
+        <input type="text" id="custom" placeholder="e.g. Checking in at a hotel in London">
+      </label>
+      <label class="switch">Read replies aloud <input type="checkbox" id="autoSpeak" checked></label>
+      <label class="switch">Show translations <input type="checkbox" id="showTr"></label>
+    </aside>
+    <section class="chat">
+      <div class="messages" id="messages"></div>
+      <form class="composer" id="composer">
+        <button type="button" class="btn mic" id="mic" title="Speak (hold Space when the box is empty)"></button>
+        <input type="text" id="input" placeholder="Type or press the mic and speak…" autocomplete="off">
+        <button class="btn primary" id="send" type="submit"></button>
+      </form>
+    </section>
+  </div>
+  <script type="module" src="talk.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "language-learning-chrome-extension",
+  "version": "0.1.0",
+  "description": "Learn languages from what you watch: a Chrome/Edge extension for Stremio Web, YouTube, Netflix and other sites (bilingual subtitles, word lookup, FSRS flashcards), plus an optional Stremio addon.",
+  "keywords": [
+    "language-learning",
+    "chrome-extension",
+    "stremio",
+    "stremio-addon",
+    "subtitles",
+    "bilingual-subtitles",
+    "flashcards",
+    "fsrs",
+    "spaced-repetition",
+    "youtube",
+    "netflix"
+  ],
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "build:extension": "node extension/build.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT"
+}

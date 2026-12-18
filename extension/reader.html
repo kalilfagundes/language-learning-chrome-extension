@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-theme="system" data-accent="amber">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bilingual Reader</title>
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    .book { max-width: 720px; margin: 0 auto; padding: 36px 24px 120px; font: 19px/1.75 'Iowan Old Style', 'Palatino Linotype', Georgia, serif; }
+    .book h2 { font: 700 28px/1.3 var(--font); letter-spacing: -.02em; margin: 0 0 24px; }
+    p.par { margin: 0 0 4px; }
+    .ptr { color: var(--muted); font: 15px/1.6 var(--font); margin: 0 0 22px; padding-left: 12px; border-left: 2px solid var(--acc-soft); }
+    .ptr:empty { margin-bottom: 18px; border: 0; }
+    .hide-tr .ptr { display: none; }
+    .drop { max-width: 560px; margin: 12vh auto 0; text-align: center; padding: 48px 24px; border: 2px dashed var(--line); border-radius: 20px; background: var(--surface); }
+    .drop .big { font-size: 46px; }
+    .drop.over { border-color: var(--acc); background: var(--acc-soft); }
+    .formats { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 14px 0 18px; }
+    .pager { display: flex; justify-content: space-between; margin-top: 36px; font-family: var(--font); }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <span class="brand"><span class="mark">🎓</span>Reader</span>
+    <button class="btn" id="open"></button>
+    <input type="file" id="file" accept=".epub,.docx,.mobi,.azw3,.azw,.prc,.txt,.srt,.vtt,.md,.html,.htm" hidden>
+    <select id="chapter" class="hidden" style="max-width:260px"></select>
+    <span class="grow"></span>
+    <button class="btn" id="translate"></button>
+    <label class="switch" style="padding:0;gap:8px">Translation <input type="checkbox" id="toggleTr" checked></label>
+    <a class="btn ghost" href="learn.html">Learning Center</a>
+  </header>
+  <main id="main">
+    <div class="drop" id="drop">
+      <div class="big">📖</div>
+      <h2 style="margin:8px 0 4px">Read books in the language you're learning</h2>
+      <p class="muted">Hover a word to translate it, select a phrase, save what you want to review.</p>
+      <div class="formats">
+        <span class="chip">EPUB</span><span class="chip">DOCX</span><span class="chip">MOBI · AZW3</span><span class="chip">TXT</span><span class="chip">SRT · VTT</span><span class="chip">HTML</span>
+      </div>
+      <button class="btn primary" id="pick">Choose a file</button>
+      <p class="muted" style="font-size:13px">or drop it here · Kindle books must be DRM-free</p>
+    </div>
+  </main>
+  <script type="module" src="reader.js"></script>
+</body>
+</html>

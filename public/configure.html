@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Language Learning · Configure</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="page">
+    <h1>🎓 Language Learning for Stremio</h1>
+    <p class="muted">Bilingual subtitles in the Stremio player, plus a Learning Player where you can hover words, select phrases, loop lines and build a flashcard deck.</p>
+
+    <form class="card" id="form">
+      <div class="grid-2">
+        <div class="field">
+          <label for="learn">I'm learning</label>
+          <select id="learn"></select>
+          <small>Subtitles in this language are fetched from OpenSubtitles.</small>
+        </div>
+        <div class="field">
+          <label for="native">Translate into</label>
+          <select id="native"></select>
+          <small>Your native language.</small>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="streams">Stream addons for the Learning Player <span class="muted">(optional)</span></label>
+        <textarea id="streams" rows="3" placeholder="https://your-stream-addon.example/…/manifest.json"></textarea>
+        <small>One manifest URL per line. Any of their streams that are direct HTTP links (debrid or HTTP addons) show up as “🎓 Learn” and open in the Learning Player. Torrent-only streams can't be played in a browser.</small>
+      </div>
+
+      <div class="field">
+        <label class="row"><input type="checkbox" id="translationFirst"> Show the translation above the original line</label>
+      </div>
+
+      <button class="primary" type="submit">Generate install link</button>
+    </form>
+
+    <section class="card hidden" id="result">
+      <div class="row">
+        <button type="button" class="primary" id="copy">Copy addon URL</button>
+        <a id="install" class="hidden"><button type="button">Open in Stremio</button></a>
+        <a id="learnLink" target="_blank"><button type="button">Open Learning Center</button></a>
+      </div>
+      <ol id="localSteps" class="hidden">
+        <li>Click <b>Copy addon URL</b>.</li>
+        <li>In the Stremio app, open <b>Addons</b> (puzzle icon, top right).</li>
+        <li>Paste the URL into the <b>“Search addons”</b> box at the top and press Enter, then click <b>Install</b>.</li>
+        <li>Open a movie, start playing, open the subtitles menu (💬) and pick a <b>🎓</b> track. To use the Learning Player, pick a <b>🎓 Learn</b> stream instead.</li>
+      </ol>
+      <p class="muted">Addon URL:</p>
+      <code class="url" id="url"></code>
+      <p class="muted" id="localNote">Keep the addon running (<code>npm start</code>) while you use Stremio. A local <code>http://127.0.0.1</code> addon only works in Stremio on this computer.</p>
+      <p class="muted">Your vocabulary is tied to this link. Bookmark the Learning Center, and use the same link on all your devices.</p>
+    </section>
+
+    <section class="card">
+      <h3 style="margin-top:0">Want hover translation inside the player? Use the Chrome extension</h3>
+      <p class="muted">The official Stremio app doesn't let addons draw on its player. The <b>Language Learning Chrome extension</b> does it on Stremio Web, and it works on its own: it doesn't need this addon or this server.</p>
+      <ol>
+        <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>) and turn on <b>Developer mode</b>.</li>
+        <li>Click <b>Load unpacked</b> and choose the folder <code>addon/dist/extension</code> (build it with <code>npm run build:extension</code>).</li>
+        <li>Watch at <a href="https://web.stremio.com" target="_blank">web.stremio.com</a> or <a href="https://app.strem.io/shell-v4.4/" target="_blank">app.strem.io</a>, with the Stremio app open on this PC so its streaming server is running. Turn off Stremio's own subtitles.</li>
+      </ol>
+      <p class="muted">This addon is still useful for the native Stremio apps (desktop, TV, phone): the 🎓 subtitle tracks work in any Stremio player.</p>
+    </section>
+
+    <section class="card">
+      <h3 style="margin-top:0">What you get</h3>
+      <ul>
+        <li><b>In the Stremio player</b>, three subtitle tracks: <i>🎓 Bilingual</i> (each line plus its translation), <i>🎓 Bilingual · whole sentences</i> (fragmented lines merged before translating), and <i>🎓 Saved words</i> (your saved words highlighted with an inline gloss).</li>
+        <li><b>🎓 Learn streams</b> open the Learning Player: hover any word, or select a phrase, to translate it, then save it or hear it spoken. Also: replay, loop and auto-pause each line, speed control, subtitle sync, transcript panel and shadowing practice.</li>
+        <li><b>Learning Center</b>: your vocabulary book, spaced-repetition flashcards and Anki CSV export.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script type="module">
+    import { encodeCfg, decodeCfg } from '/common.js';
+
+    const $ = (id) => document.getElementById(id);
+    const { languages } = await fetch('/languages.json').then((r) => r.json());
+    for (const sel of [$('learn'), $('native')]) {
+      for (const l of languages) sel.append(new Option(l.name, l.code));
+    }
+
+    const existing = location.hash.length > 1 ? decodeCfg(location.hash.slice(1)) : null;
+    const randomId = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    let user = existing?.user || localStorage.getItem('sll-user') || randomId();
+    localStorage.setItem('sll-user', user);
+
+    const browserLang = (navigator.language || 'en').slice(0, 2);
+    const guessNative = languages.find((l) => l.iso1.startsWith(browserLang) && l.code !== 'eng')?.code || 'por';
+    $('learn').value = existing?.learn || 'eng';
+    $('native').value = existing?.native || guessNative;
+    $('streams').value = (existing?.streams || []).join('\n');
+    $('translationFirst').checked = Boolean(existing?.translationFirst);
+
+    $('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cfg = {
+        learn: $('learn').value,
+        native: $('native').value,
+        user,
+        streams: $('streams').value.split(/\s+/).map((s) => s.trim()).filter((s) => /^https?:\/\//.test(s)),
+        translationFirst: $('translationFirst').checked,
+      };
+      const seg = encodeCfg(cfg);
+      // Stremio accepts plain http only for 127.0.0.1, so never hand it "localhost".
+      const origin = location.origin.replace('//localhost', '//127.0.0.1');
+      const manifestUrl = `${origin}/${seg}/manifest.json`;
+      $('url').textContent = manifestUrl;
+      // stremio:// links are opened as https://, so they only work for an addon served over HTTPS.
+      const isHttps = location.protocol === 'https:';
+      $('install').href = manifestUrl.replace(/^https:/, 'stremio:');
+      $('install').classList.toggle('hidden', !isHttps);
+      $('localSteps').classList.toggle('hidden', isHttps);
+      $('localNote').classList.toggle('hidden', isHttps);
+      $('learnLink').href = `/learn.html#cfg=${seg}`;
+      $('copy').onclick = async () => {
+        await navigator.clipboard.writeText(manifestUrl);
+        $('copy').textContent = 'Copied ✓';
+      };
+      $('result').classList.remove('hidden');
+      $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      history.replaceState(null, '', `#${seg}`);
+    });
+  </script>
+</body>
+</html>

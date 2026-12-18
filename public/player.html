@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning Player</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/player.css">
+</head>
+<body>
+  <header class="bar">
+    <strong>🎓 Learning Player</strong>
+    <select id="source" title="Subtitle file"></select>
+    <select id="mode" title="Line breaks">
+      <option value="dual">Original lines</option>
+      <option value="sentences">Whole sentences</option>
+    </select>
+    <span class="spacer"></span>
+    <a id="learnLink" target="_blank">Flashcards ↗</a>
+    <a id="downloadSrt" download>Export SRT</a>
+  </header>
+
+  <div class="layout">
+    <section class="stage" id="stage">
+      <div class="video-wrap" id="videoWrap">
+        <video id="video" playsinline></video>
+        <div class="subs" id="subs">
+          <div class="orig" id="subOrig"></div>
+          <div class="trans" id="subTrans"></div>
+        </div>
+        <div class="video-error hidden" id="videoError"></div>
+      </div>
+
+      <div class="controls">
+        <button id="btnPrev" title="Previous line (A)">⏮</button>
+        <button id="btnPlay" title="Play/Pause (Space)">▶</button>
+        <button id="btnReplay" title="Replay line (S)">↺</button>
+        <button id="btnNext" title="Next line (D)">⏭</button>
+        <button id="btnLoop" title="Loop line (L)">🔁 Loop</button>
+        <button id="btnAutoPause" title="Auto-pause after each line (P)">⏸ Auto-pause</button>
+        <button id="btnHoverPause" class="active" title="Pause while hovering subtitles (H)">🖱 Hover-pause</button>
+        <button id="btnTrans" title="Translation: show / blur / hide (T)">🌐 Translation</button>
+        <button id="btnShadow" title="Shadowing: repeat the line out loud (R)">🎤 Shadow</button>
+        <span class="spacer"></span>
+        <label class="muted">Speed
+          <select id="speed">
+            <option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option>
+          </select>
+        </label>
+        <label class="muted" title="Shift subtitles if they are out of sync ( , and . )">Sync
+          <button id="syncMinus">−</button><span id="syncVal">0.0s</span><button id="syncPlus">+</button>
+        </label>
+      </div>
+      <div class="progress" id="progressWrap"><div id="progress"></div></div>
+      <div class="shadow-result hidden" id="shadowResult"></div>
+      <p class="hints muted">
+        Hover a word to translate it. Select several words to translate a phrase.
+        <kbd>Space</kbd> play · <kbd>A</kbd>/<kbd>D</kbd> prev/next line · <kbd>S</kbd> replay · <kbd>L</kbd> loop ·
+        <kbd>P</kbd> auto-pause · <kbd>T</kbd> translation · <kbd>R</kbd> shadow · <kbd>[</kbd>/<kbd>]</kbd> speed · <kbd>,</kbd>/<kbd>.</kbd> sync
+      </p>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-head">
+        <strong>Transcript</strong>
+        <label class="muted"><input type="checkbox" id="follow" checked> Follow</label>
+      </div>
+      <ol class="transcript" id="transcript"></ol>
+    </aside>
+  </div>
+
+  <script type="module" src="/player.js"></script>
+</body>
+</html>

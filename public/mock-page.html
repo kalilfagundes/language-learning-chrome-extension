@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Mock article</title>
+  <style>body { font: 18px/1.6 Georgia, serif; max-width: 680px; margin: 40px auto; padding: 0 16px; }</style>
+</head>
+<body>
+  <!-- Dev-only page: runs the extension's web-page helper (dev-page.js) with a stand-in for chrome.runtime. -->
+  <h1>The weather in Lisbon</h1>
+  <p id="p1">The weather today is gorgeous, with a warm breeze coming from the ocean and clear skies all afternoon.</p>
+  <p id="p2">Locals say it is the most beautiful spring they have seen in years, and the cafés are full.</p>
+  <script>
+    const DEV_HANDLERS = {
+      settings: () => ({ highlightPages: true, selectTranslate: true, learnIso: 'en', nativeIso: 'pt' }),
+      vocab: () => [{ word: 'gorgeous', translation: 'lindo' }],
+      translate: ({ q }) => `pt:${q}`,
+      translateMany: ({ texts }) => texts.map((t) => `pt:${t.slice(0, 30)}…`),
+      define: ({ word }) => ({ phonetic: '/test/', senses: [{ partOfSpeech: 'Adjective', definition: `meaning of ${word}` }], links: [{ name: 'Wiktionary', url: '#' }] }),
+      save: ({ entry }) => ({ ...entry, word: entry.word.toLowerCase() }),
+      tts: () => 'data:,',
+    };
+    window.devCalls = [];
+    window.chrome = {
+      runtime: {
+        sendMessage(msg, reply) {
+          window.devCalls.push(msg.type);
+          const h = DEV_HANDLERS[msg.type];
+          setTimeout(() => reply(h ? { ok: true, data: h(msg) } : { ok: false, error: 'no handler' }), 20);
+        },
+      },
+    };
+  </script>
+  <script src="/dev-page.js"></script>
+</body>
+</html>

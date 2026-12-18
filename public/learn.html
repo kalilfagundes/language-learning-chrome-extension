@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning Center</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .stats { display: flex; gap: 24px; }
+    .stats b { font-size: 28px; display: block; }
+    .flash { text-align: center; padding: 28px 16px; }
+    .flash .front { font-size: 32px; font-weight: 700; }
+    .flash .ctx { color: var(--muted); margin: 10px auto 0; max-width: 520px; }
+    .flash .ctx mark { background: none; color: var(--accent); font-weight: 600; }
+    .flash .back { font-size: 22px; margin-top: 18px; }
+    .grades { display: flex; gap: 8px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+    .grades button small { display: block; color: var(--muted); font-size: 11px; }
+    table { width: 100%; border-collapse: collapse; }
+    td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    td.ctx { color: var(--muted); font-size: 13px; }
+    td .x { padding: 2px 8px; }
+    .tabs { display: flex; gap: 8px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>🎓 Learning Center</h1>
+    <p class="muted">Words you saved while watching. Review them with spaced repetition so they stick.</p>
+
+    <section class="card stats">
+      <div><b id="statTotal">0</b><span class="muted">saved</span></div>
+      <div><b id="statDue">0</b><span class="muted">due today</span></div>
+      <div><b id="statLearned">0</b><span class="muted">learned (21+ days)</span></div>
+    </section>
+
+    <div class="tabs">
+      <button id="tabReview" class="active">Flashcards</button>
+      <button id="tabList">Vocabulary</button>
+      <span class="spacer" style="flex:1"></span>
+      <a id="csv" download="vocabulary.csv"><button>Export CSV (Anki)</button></a>
+    </div>
+
+    <section class="card flash" id="review">
+      <div id="flashEmpty" class="muted hidden">🎉 Nothing due right now. Save more words in the Learning Player, or come back later.</div>
+      <div id="flashCard">
+        <div class="front" id="front"></div>
+        <div class="ctx" id="ctx"></div>
+        <div class="back hidden" id="back"></div>
+        <div class="grades">
+          <button class="primary" id="reveal">Show answer <small>Space</small></button>
+          <span id="gradeBtns" class="hidden" style="display:contents"></span>
+        </div>
+        <p class="muted" id="left"></p>
+      </div>
+    </section>
+
+    <section class="card hidden" id="list">
+      <input id="search" placeholder="Search…" style="width:100%; margin-bottom: 10px">
+      <table>
+        <thead><tr><th>Word</th><th>Translation</th><th>Context</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script type="module">
+    import { hashParams, decodeCfg, api, speak, el } from '/common.js';
+    import { GRADES, isDue, schedule } from '/lib/srs.js';
+
+    const $ = (id) => document.getElementById(id);
+    const cfgSegment = hashParams().get('cfg');
+    const cfg = cfgSegment && decodeCfg(cfgSegment);
+    if (!cfg) {
+      document.querySelector('main').innerHTML = '<h1>Missing configuration</h1><p>Open the Learning Center from the addon configure page.</p>';
+      throw new Error('no config');
+    }
+    const client = api(cfgSegment);
+    const { languages } = await fetch('/languages.json').then((r) => r.json());
+    const learnLang = languages.find((l) => l.code === cfg.learn)?.iso1 || 'en';
+    $('csv').href = `${client.base}/vocab.csv`;
+
+    let words = [];
+    let queue = [];
+
+    async function refresh() {
+      words = await client.vocab();
+      const now = Date.now();
+      queue = words.filter((w) => isDue(w, now)).sort((a, b) => (a.due ?? 0) - (b.due ?? 0));
+      $('statTotal').textContent = words.length;
+      $('statDue').textContent = queue.length;
+      $('statLearned').textContent = words.filter((w) => (w.interval ?? 0) >= 21).length;
+      renderList();
+      nextCard();
+    }
+
+    // Time until the card comes back: minutes for FSRS learning steps, then days.
+    function preview(card, grade) {
+      const now = Date.now();
+      const ms = schedule(card, grade, now).due - now;
+      const minutes = Math.round(ms / 60000);
+      if (minutes < 60) return `${Math.max(1, minutes)} min`;
+      if (minutes < 1440) return `${Math.round(minutes / 60)} h`;
+      const days = Math.round(ms / 86400000);
+      return days === 1 ? '1 day' : `${days} days`;
+    }
+
+    function nextCard() {
+      const card = queue[0];
+      $('flashEmpty').classList.toggle('hidden', Boolean(card));
+      $('flashCard').classList.toggle('hidden', !card);
+      if (!card) return;
+      $('front').textContent = card.word;
+      $('ctx').innerHTML = '';
+      if (card.context) {
+        const idx = card.context.toLowerCase().indexOf(card.word);
+        if (idx >= 0) {
+          $('ctx').append(card.context.slice(0, idx), el('mark', '', card.context.slice(idx, idx + card.word.length)), card.context.slice(idx + card.word.length));
+        } else $('ctx').textContent = card.context;
+      }
+      $('back').textContent = card.translation || '(no translation saved)';
+      $('back').classList.add('hidden');
+      $('reveal').classList.remove('hidden');
+      const grades = $('gradeBtns');
+      grades.classList.add('hidden');
+      grades.innerHTML = '';
+      [['Again', GRADES.again, '1'], ['Hard', GRADES.hard, '2'], ['Good', GRADES.good, '3'], ['Easy', GRADES.easy, '4']].forEach(([label, g, key]) => {
+        const b = el('button', g === GRADES.good ? 'primary' : '');
+        b.append(label, el('small', '', `${preview(card, g)} · ${key}`));
+        b.onclick = () => grade(g);
+        grades.append(b);
+      });
+      $('left').textContent = `${queue.length} left`;
+      speak(card.word, learnLang);
+    }
+
+    function reveal() {
+      if (!queue[0]) return;
+      $('back').classList.remove('hidden');
+      $('reveal').classList.add('hidden');
+      $('gradeBtns').classList.remove('hidden');
+    }
+
+    async function grade(g) {
+      const card = queue.shift();
+      if (!card) return;
+      const updated = await client.review(card.word, g);
+      // Cards on a learning step (due within 20 minutes) come back in this session, ordered by due time.
+      if (updated.due - Date.now() <= 20 * 60000) {
+        queue.push(updated);
+        queue.sort((a, b) => (a.due ?? 0) - (b.due ?? 0));
+      }
+      $('statDue').textContent = queue.length;
+      nextCard();
+    }
+
+    $('reveal').onclick = reveal;
+    document.addEventListener('keydown', (e) => {
+      if (e.target.matches('input')) return;
+      if (e.key === ' ') { e.preventDefault(); reveal(); }
+      const g = { 1: GRADES.again, 2: GRADES.hard, 3: GRADES.good, 4: GRADES.easy }[e.key];
+      if (g && !$('gradeBtns').classList.contains('hidden')) grade(g);
+    });
+
+    function renderList() {
+      const q = $('search').value.trim().toLowerCase();
+      const rows = $('rows');
+      rows.innerHTML = '';
+      for (const w of words.filter((x) => !q || x.word.includes(q) || (x.translation || '').toLowerCase().includes(q))) {
+        const tr = el('tr');
+        const word = el('td');
+        const sp = el('button', 'x', '🔊');
+        sp.onclick = () => speak(w.word, learnLang);
+        word.append(el('b', '', w.word), ' ', sp);
+        const del = el('button', 'x', '✕');
+        del.title = 'Delete';
+        del.onclick = async () => { await client.remove(w.word); refresh(); };
+        const actions = el('td');
+        actions.append(del);
+        tr.append(word, el('td', '', w.translation), el('td', 'ctx', w.context), actions);
+        rows.append(tr);
+      }
+    }
+    $('search').oninput = renderList;
+
+    $('tabReview').onclick = () => { $('review').classList.remove('hidden'); $('list').classList.add('hidden'); $('tabReview').classList.add('active'); $('tabList').classList.remove('active'); };
+    $('tabList').onclick = () => { $('list').classList.remove('hidden'); $('review').classList.add('hidden'); $('tabList').classList.add('active'); $('tabReview').classList.remove('active'); };
+
+    await refresh();
+  </script>
+</body>
+</html>

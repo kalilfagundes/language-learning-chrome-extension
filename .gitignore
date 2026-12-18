@@ -1,0 +1,15 @@
+node_modules/
+data/
+dist/
+public/dev-overlay.js
+public/dev-page.js
+__pycache__/
+*.log
+.env
+public/dev-youtube.js
+public/dev-sites.js
+public/dev-sites-main.js
+
+# Local tooling and private notes (not part of the public project)
+.claude/
+docs/

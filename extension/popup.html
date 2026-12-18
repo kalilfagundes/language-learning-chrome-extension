@@ -1,0 +1,157 @@
+<!doctype html>
+<html data-theme="system" data-accent="amber">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { width: 360px; }
+    .embedded body { width: auto; background: transparent; }
+    .embedded .launch, .embedded #audioCard, .embedded #shortcutsLink, .embedded .app-header .brand { display: none !important; }
+    .embedded .app-header { position: sticky; top: 0; z-index: 2; padding: 0 0 10px; background: transparent; border: 0; justify-content: flex-end; gap: 10px; }
+    .embedded main { padding: 0; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-items: start; }
+    .app-header { padding: 12px 16px; }
+    main { padding: 12px 14px 16px; display: grid; gap: 12px; }
+    .card { padding: 14px; }
+    main > .card + .card { margin-top: 0; }
+    .card h3 { margin-bottom: 10px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .launch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .launch .btn { flex-direction: column; justify-content: center; gap: 4px; padding: 10px 6px; font-size: 12px; }
+    .launch .btn svg { width: 20px; height: 20px; }
+    details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+    details p { font-size: 12px; color: var(--muted); line-height: 1.8; margin: 8px 0 0; }
+    .status { font-size: 12px; color: var(--muted); min-height: 16px; }
+    .op-status { font-size: 13px; line-height: 1.45; padding: 9px 11px; border-radius: 10px; }
+    .op-status.ok { background: color-mix(in srgb, var(--good) 13%, transparent); }
+    .op-status.no { background: color-mix(in srgb, var(--warn) 14%, transparent); }
+    .op-status b { font-weight: 650; }
+    #opLangs .chip.current { box-shadow: 0 0 0 2px var(--acc); }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <span class="brand"><span class="mark">🎓</span>Language Learning</span>
+    <span class="grow"></span>
+    <button class="btn primary sm" id="save">Save</button>
+  </header>
+  <main>
+    <div class="launch">
+      <button class="btn" id="learnCenter"></button>
+      <button class="btn" id="reader"></button>
+      <button class="btn" id="talk"></button>
+    </div>
+
+    <section class="card hidden" id="audioCard">
+      <div class="row" style="justify-content:space-between;gap:10px">
+        <div>
+          <b>Original audio</b>
+          <div class="muted" style="font-size:12px" id="audioStatus">Saved lines can keep the sound from the video.</div>
+        </div>
+        <button class="btn sm primary" id="audioBtn" type="button">Record</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Languages</h3>
+      <div class="grid2">
+        <label class="field">I'm learning <select id="learn"></select></label>
+        <label class="field">Translate into <select id="native"></select></label>
+      </div>
+      <label class="switch">Translation above the original <input type="checkbox" id="translationFirst"></label>
+      <label class="switch">Pronunciation line (日本語 · 中文 · 한국어) <input type="checkbox" id="showRomanization"></label>
+    </section>
+
+    <section class="card">
+      <h3>Words</h3>
+      <label class="switch">Colour words by what I know <input type="checkbox" id="wordColors"></label>
+      <div class="grid2" id="wordLevelsBox">
+        <label class="field">I already know the
+          <select id="knownTop">
+            <option value="0">— (only my marks and cards)</option>
+            <option value="500">500 most common words</option>
+            <option value="1000">1,000 most common words</option>
+            <option value="2000">2,000 most common words</option>
+            <option value="5000">5,000 most common words</option>
+            <option value="10000">10,000 most common words</option>
+          </select>
+        </label>
+        <label class="field">Suggest new words up to
+          <select id="recommendTop">
+            <option value="2000">the 2,000 most common</option>
+            <option value="5000">the 5,000 most common</option>
+            <option value="8000">the 8,000 most common</option>
+            <option value="15000">the 15,000 most common</option>
+            <option value="50000">any word on the list</option>
+          </select>
+        </label>
+      </div>
+      <small id="wordLevelsNote" style="display:block;margin-top:8px;color:var(--muted)">Saved right away, for the language you're learning. Red underline = a common word you don't know yet.</small>
+    </section>
+
+    <section class="card">
+      <h3>Translation & AI</h3>
+      <label class="field">Subtitle translation engine
+        <select id="engine">
+          <option value="google">Google — free, no key</option>
+          <option value="deepl">DeepL — your API key</option>
+          <option value="claude">Claude AI — your API key</option>
+        </select>
+      </label>
+      <div class="stack" style="margin-top:10px">
+        <label class="field">DeepL API key <input type="password" id="deeplKey" placeholder="optional" autocomplete="off"></label>
+        <label class="field">Claude API key <small>enables explanations, grammar, summaries, AI Talk</small>
+          <input type="password" id="anthropicKey" placeholder="optional" autocomplete="off"></label>
+        <label class="field">Claude model <select id="claudeModel"></select></label>
+      </div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">Keys stay in this browser and go only to DeepL or Anthropic.</p>
+    </section>
+
+    <section class="card">
+      <h3>Pronunciation scoring (shadowing)</h3>
+      <label class="field">Engine
+        <select id="pronounceEngine">
+          <option value="browser">Browser speech recognition — word match</option>
+          <option value="openpronounce">OpenPronounce — phoneme-level · 7 languages (local server)</option>
+        </select>
+      </label>
+      <div id="opBox" class="stack" style="margin-top:10px">
+        <div>
+          <div class="muted" style="font-size:12px;margin-bottom:6px">OpenPronounce scores only these languages:</div>
+          <div class="row" id="opLangs" style="gap:6px"></div>
+        </div>
+        <div class="op-status" id="opLangStatus"></div>
+        <label class="field">Server address <input type="text" id="openPronounceUrl" placeholder="http://localhost:8000"></label>
+        <div class="row"><button class="btn sm" id="opTest" type="button">Test connection</button><span class="muted" id="opStatus" style="font-size:12px"></span></div>
+        <p class="muted" style="font-size:12px;margin:0">Run it on this computer: <kbd>python tools/pronounce_server.py</kbd> (from the addon folder — see the README).</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Anki</h3>
+      <label class="field">Deck <input type="text" id="ankiDeck" placeholder="Stremio::(language you learn)"></label>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">Install the AnkiConnect add-on (code <kbd>2055492159</kbd>) and keep Anki open, then use <b>Send to Anki</b> in the Learning Center. Cards include the original audio from the video.</p>
+    </section>
+
+    <section class="card">
+      <h3>Appearance</h3>
+      <div class="row" style="justify-content:space-between">
+        <div class="seg" id="theme">
+          <button data-v="light">Light</button><button data-v="dark">Dark</button><button data-v="system">Auto</button>
+        </div>
+        <div class="swatches" id="accent"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Web pages</h3>
+      <label class="switch">Show 🎓 when I select text <input type="checkbox" id="selectTranslate"></label>
+      <label class="switch">Highlight my saved words <input type="checkbox" id="highlightPages"></label>
+      <label class="switch">Floating bilingual-page button <input type="checkbox" id="floatingButton"></label>
+    </section>
+
+    <div class="status" id="status"></div>
+    <button class="btn ghost sm" id="shortcutsLink" type="button">⌨ Keyboard shortcuts and all settings → Learning Center</button>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
